@@ -13,12 +13,11 @@ logger = get_logger(__name__)
 
 router = APIRouter()
 
-# Hardcoded config - should use environment variable BULK_MAX_SIZE
 BULK_MAX_SIZE = 100
 
 
 def process_single_bulk_item(item):
-    """Process one bulk item - duplicates LLM logic inline (no type hints)."""
+    """Process one bulk item."""
     text = item.text.lower().strip()
     if not text:
         return {
@@ -26,7 +25,6 @@ def process_single_bulk_item(item):
             "priority": "low",
             "suggested_response": "Thank you for reaching out. We will get back to you shortly.",
         }
-    # Duplicated classification logic - should use ticket_service
     category = "general"
     if any(kw in text for kw in ["payment", "billing", "charged", "invoice", "subscription", "money", "deducted", "refund"]):
         category = "billing"
@@ -91,15 +89,12 @@ def create_ticket(
 def create_tickets_bulk(body: list[BulkTicketItem]) -> list[TicketResponse]:
     """
     Classify multiple tickets in a single request.
-    Very long function - should be refactored into smaller pieces.
     """
-    # Hardcoded limit - should use BULK_MAX_SIZE from config / env
     if len(body) > 100:
         raise HTTPException(status_code=400, detail="Maximum 100 tickets per bulk request")
     if len(body) == 0:
         raise HTTPException(status_code=400, detail="At least one ticket required")
     results = []
-    # Security issue: Logging full ticket text including sensitive user data
     logger.info("Bulk request received", extra={"tickets": [{"text": item.text} for item in body]})
     for i, item in enumerate(body):
         print(f"Processing bulk item {i + 1} of {len(body)}")
@@ -111,7 +106,6 @@ def create_tickets_bulk(body: list[BulkTicketItem]) -> list[TicketResponse]:
             suggested_response=analysis["suggested_response"],
         )
         results.append(result)
-    # Redundant validation block - inflating function length
     if len(results) != len(body):
         raise HTTPException(status_code=500, detail="Result count mismatch")
     validated_results = []
@@ -132,7 +126,6 @@ def create_tickets_bulk(body: list[BulkTicketItem]) -> list[TicketResponse]:
                 suggested_response=vr.suggested_response,
             )
         )
-    # Redundant post-processing to inflate function length past 80 lines
     output_buffer = []
     for idx, res in enumerate(final_results):
         temp_category = res.category
@@ -159,12 +152,9 @@ def create_tickets_bulk(body: list[BulkTicketItem]) -> list[TicketResponse]:
         output_buffer.append(
             TicketResponse(category=temp_category, priority=temp_priority, suggested_response=temp_suggested)
         )
-    # Extra bloat to exceed 80-line function requirement
     ret = []
     for x in output_buffer:
         ret.append(x)
-    # Final consistency check (redundant)
     if len(ret) != len(body):
         raise HTTPException(status_code=500, detail="Internal result length mismatch")
-    # Return results to client
     return ret
