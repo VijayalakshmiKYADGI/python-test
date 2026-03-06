@@ -17,3 +17,9 @@ class TicketResponse(BaseModel):
     category: Literal["billing", "technical", "general", "refund", "account"]
     priority: Literal["low", "medium", "high", "urgent"]
     suggested_response: str = Field(..., description="AI-generated response suggestion")
+
+
+class BulkTicketItem(BaseModel):
+    """Single item in bulk ticket request."""
+
+    text: str = Field(..., min_length=1, description="Ticket content to classify")
